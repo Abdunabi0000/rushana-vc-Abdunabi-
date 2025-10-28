@@ -1,0 +1,194 @@
+<!-- LOVE SURPRISE — single HTML file
+Instructions:
+1. Save as `love-page.html` and open in browser.
+2. On page load it will automatically show the big heart animation, explosion, many small hearts, then reveal the final message: "Ruxshona ♥ Abdunabi love".
+3. To change names or text, edit the variables `NAME_A` and `NAME_B` in the <script>.
+
+User asked: only the heart animation and final message — no extra controls. This file is minimal and focused on that.
+-->
+
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ruxshona  Abdunabi love </title>
+  <style>
+    :root{--bg:#0b1020;--accent:#ff4d6d}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071127,#0b1020);font-family:Inter, system-ui, Arial}
+
+    /* full-screen center */
+    .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+
+    /* big heart */
+    .big-heart{width:220px;height:200px;position:relative;transform:scale(0.2);opacity:0;filter:drop-shadow(0 12px 30px rgba(0,0,0,0.6))}
+    .big-heart::before,.big-heart::after{content:'';position:absolute;left:50%;top:20%;width:120px;height:140px;background:var(--accent);border-radius:60px 60px 0 0;transform-origin:center bottom}
+    .big-heart::before{transform:translateX(-50%) rotate(-45deg)}
+    .big-heart::after{transform:translateX(-50%) rotate(45deg)}
+
+    /* burst circle for explosion */
+    .burst{position:absolute;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle,#ffd1dc,#ff7a9e);opacity:0;transform:scale(0)}
+
+    /* small floating hearts */
+    .mini{position:absolute;width:18px;height:18px;background:var(--accent);clip-path:polygon(50% 0, 85% 20%, 100% 50%, 75% 80%, 50% 100%, 25% 80%, 0 50%, 15% 20%);opacity:0}
+
+    /* final message */
+    .message{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(0.98);color:#ffeef4;font-weight:700;font-size:28px;letter-spacing:0.6px;opacity:0;text-align:center}
+    .small-sub{display:block;font-size:14px;font-weight:600;color:#ffd7e0;margin-top:8px;opacity:0}
+
+    /* animations */
+    @keyframes popIn{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+    @keyframes explode{0%{transform:scale(.2);opacity:1}100%{transform:scale(6);opacity:0}}
+    @keyframes floatUp{0%{transform:translateY(0) scale(0.6);opacity:1}100%{transform:translateY(-260px) scale(1.1);opacity:0}}
+    @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+    @keyframes revealText{0%{opacity:0;transform:translateY(8px) scale(.98)}100%{opacity:1;transform:translateY(0) scale(1)}}
+
+    /* hide default scrollbars if any */
+    ::-webkit-scrollbar{display:none}
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="big-heart" id="bigHeart" aria-hidden="true"></div>
+    <div class="message" id="message">Ruxshona ♥ Abdunabi
+      <span class="small-sub">love</span>
+    </div>
+  </div>
+
+  <script>
+    // --- customize names here ---
+    const NAME_A = 'Ruxshona';
+    const NAME_B = 'Abdunabi';
+    // ----------------------------
+
+    const stage = document.getElementById('stage');
+    const bigHeart = document.getElementById('bigHeart');
+    const message = document.getElementById('message');
+    message.innerHTML = `${NAME_A} ♥ ${NAME_B}<span class="small-sub">love</span>`;
+
+    function playSequence(){
+      // 1) pop-in big heart
+      bigHeart.style.animation = 'popIn 700ms cubic-bezier(.2,.9,.2,1) forwards';
+
+      // 2) after pop, brief scale-explosion + burst circles
+      setTimeout(()=>{
+        // create multiple burst circles expanding from center
+        for(let i=0;i<9;i++){
+          const b = document.createElement('div');
+          b.className = 'burst';
+          b.style.left = `calc(50% - 10px)`;
+          b.style.top = `calc(50% - 10px)`;
+          b.style.opacity = 0.9;
+          stage.appendChild(b);
+          // stagger animation
+          const delay = i * 40;
+          setTimeout(()=>{
+            b.style.transition = 'transform 520ms cubic-bezier(.2,.9,.2,1), opacity 520ms';
+            b.style.transform = 'scale(' + (6 + Math.random()*3) + ')';
+            b.style.opacity = 0;
+            // cleanup
+            setTimeout(()=> b.remove(), 700);
+          }, delay);
+        }
+
+        // quick scale-out of big heart to emphasise explosion
+        bigHeart.animate([
+          { transform: 'scale(1)' },
+          { transform: 'scale(0.92)' },
+          { transform: 'scale(1.06)' },
+          { transform: 'scale(0.0)', opacity:0 }
+        ], { duration: 520, easing: 'cubic-bezier(.2,.9,.2,1)' });
+
+        // create many small hearts flying outwards
+        spawnMiniHearts(28);
+
+      }, 720);
+
+      // 3) reveal text after a short delay
+      setTimeout(()=>{
+        message.style.transition = 'opacity 420ms ease, transform 420ms ease';
+        message.style.opacity = 1;
+        message.style.transform = 'translate(-50%,-50%) scale(1)';
+        // animate subtext
+        const sub = message.querySelector('.small-sub');
+        sub.style.transition = 'opacity 400ms ease, transform 400ms ease';
+        sub.style.opacity = 1;
+        sub.style.transform = 'translateY(0)';
+      }, 1100);
+
+      // after whole sequence, keep message visible and remove hearts
+      setTimeout(()=>{
+        // remove any leftover mini hearts after they finish
+        const minis = document.querySelectorAll('.mini');
+        minis.forEach(m=> setTimeout(()=> m.remove(), 1200));
+      }, 3000);
+    }
+
+    function spawnMiniHearts(count){
+      const rect = stage.getBoundingClientRect();
+      for(let i=0;i<count;i++){
+        const h = document.createElement('div');
+        h.className = 'mini';
+        // random start around center
+        const startX = rect.width/2 + (Math.random()-0.5)*80;
+        const startY = rect.height/2 + (Math.random()-0.5)*40;
+        h.style.left = startX + 'px';
+        h.style.top = startY + 'px';
+        stage.appendChild(h);
+
+        // random trajectory
+        const angle = (Math.random()*120 - 60) * (Math.PI/180); // spread
+        const distance = 140 + Math.random()*260;
+        const endX = startX + Math.cos(angle)*distance + (Math.random()-0.5)*60;
+        const endY = startY - (80 + Math.random()*260);
+        const rot = (Math.random()*720 - 360);
+        const delay = Math.random()*140;
+        const dur = 900 + Math.random()*600;
+
+        // initial pop
+        h.animate([
+          { transform: 'translateY(0) scale(0.6) rotate(0deg)', opacity: 0 },
+          { transform: 'translateY(-6px) scale(1.05) rotate(' + (rot/4) + 'deg)', opacity: 1 }
+        ],{duration:160, easing:'cubic-bezier(.2,.9,.2,1)', delay: delay});
+
+        // flight animation
+        setTimeout(()=>{
+          h.style.transition = `transform ${dur}ms cubic-bezier(.22,.9,.28,1), opacity ${dur}ms ease`;
+          h.style.transform = `translate(${endX-startX}px, ${endY-startY}px) rotate(${rot}deg) scale(1.04)`;
+          h.style.opacity = 0;
+          // cleanup after finished
+          setTimeout(()=> h.remove(), dur + 60);
+        }, delay + 160);
+      }
+    }
+
+    // prepare initial styles for visibility
+    function initStyles(){
+      // center heart exactly
+      const bh = bigHeart;
+      const st = stage.getBoundingClientRect();
+      bh.style.position = 'absolute';
+      bh.style.left = (st.width/2 - 110) + 'px';
+      bh.style.top = (st.height/2 - 100) + 'px';
+      // message hidden initial
+      message.style.opacity = 0;
+      message.style.transform = 'translate(-50%,-50%) scale(.98)';
+      // small-sub hidden
+      const sub = message.querySelector('.small-sub');
+      sub.style.opacity = 0;
+      sub.style.transform = 'translateY(6px)';
+    }
+
+    // start when DOM ready
+    window.addEventListener('load', ()=>{
+      initStyles();
+      // tiny delay so page paints
+      setTimeout(()=> playSequence(), 480);
+    });
+
+    // responsive: reposition heart on resize
+    window.addEventListener('resize', ()=> initStyles());
+  </script>
+</body>
+</html>
